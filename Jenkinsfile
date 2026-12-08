@@ -12,7 +12,7 @@ pipeline {
     stages {
         stage('GIT') {
             steps {
-                git branch: 'main', url: 'https://github.com/USER/REPO.git'
+                git branch: 'main', url: 'https://github.com/ahmed-kh-202/studentmang.git'
             }
         }
         stage('Build') {
