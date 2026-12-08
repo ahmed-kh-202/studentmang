@@ -40,7 +40,7 @@ pipeline {
         }
         stage('Docker Image') {
             steps {
-                sh 'docker build -t ${DOCKERHUB_USER}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${DOCKERHUB_USER}/${IMAGE_NAME}:latest -t ${IMAGE_NAME} .'
+               sh 'docker build -t ${DOCKERHUB_USER}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${DOCKERHUB_USER}/${IMAGE_NAME}:latest -t ${IMAGE_NAME} .
             }
         }
         stage('Docker Push') {
