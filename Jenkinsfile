@@ -10,22 +10,40 @@ pipeline {
         DOCKERHUB_CREDENTIALS_ID = 'dockerhub'
     }
     stages {
-        stage('Checkout') {
+        stage('GIT') {
             steps {
-                checkout scm
+                git branch: 'main', url: 'https://github.com/USER/REPO.git'
             }
         }
-        stage('Maven Build') {
+        stage('Build') {
+            steps { sh 'mvn -B clean compile' }
+        }
+        stage('Tests') {
+            steps { sh 'mvn -B test' }
+        }
+        stage('SonarQube') {
             steps {
-                sh 'mvn -B -DskipTests clean package'
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn -B sonar:sonar -Dsonar.projectKey=studentmang-app'
+                }
             }
         }
-        stage('Création de l\'image Docker') {
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+        stage('Package') {
+            steps { sh 'mvn -B package -DskipTests' }
+        }
+        stage('Docker Image') {
             steps {
                 sh 'docker build -t ${DOCKERHUB_USER}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${DOCKERHUB_USER}/${IMAGE_NAME}:latest -t ${IMAGE_NAME} .'
             }
         }
-        stage('Push de l\'image sur Docker Hub') {
+        stage('Docker Push') {
             steps {
                 withCredentials([usernamePassword(credentialsId: "${DOCKERHUB_CREDENTIALS_ID}", usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
@@ -36,8 +54,6 @@ pipeline {
         }
     }
     post {
-        always {
-            sh 'docker logout || true'
-        }
+        always { sh 'docker logout || true' }
     }
 }
